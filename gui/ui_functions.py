@@ -359,6 +359,16 @@ class MainProgram(QMainWindow, Ui_MainWindow):
     def copy_text(self, sn):
         pyperclip.copy(sn)
 
+    def add_asset_to_flagged(self, uniqueid):
+        # why not hold it in config here?
+        print(f"adding {uniqueid} to flagged assets")
+        self.config["flagged_assets"][uniqueid] = str(datetime.today())
+        self.refresh_table()
+
+    def remove_asset_from_flagged(self, uniqueid):
+        self.config["flagged_assets"].pop(uniqueid)
+        self.refresh_table()
+
     # regular methods
     def imported_methods(self):
         # for loop at some point? lmao
@@ -381,9 +391,11 @@ class MainProgram(QMainWindow, Ui_MainWindow):
     def display_table_context_menu(self, position=None):
         menu = QMenu()
         # we need to determine if the select row is retired or normal
-        # so we can add the correct button (retire / unretire) and the correct slot
         index = self.main_table.indexAt(position)
         row = index.row()
+        # our_uuid = self.main_table.item(row, 15).text()
+        our_uuid = self.main_table.item(row, 15).text()
+        # so we can add the correct button (retire / unretire) and the correct slot
         # item will be none if the retirment date row is not shown
         # NEW items need to also update this number below here so the retire / unretire works as expected
         retirement_option = self.main_table.item(row, 15)
@@ -393,9 +405,14 @@ class MainProgram(QMainWindow, Ui_MainWindow):
                 position
             ),
         )
+        maybe_name = self.main_table.item(row, 1)
+        if maybe_name:
+            if  maybe_name.background().color().name() == "#ff0000":
+                menu.addAction("Unflag device", lambda: self.remove_asset_from_flagged(our_uuid))
+            else:
+                menu.addAction("Flag device", lambda: self.add_asset_to_flagged(our_uuid))
         menu.addAction("Copy SN", lambda: self.copy_text(self.main_table.item(row, 2).text()))
         menu.addAction("Copy Name", lambda: self.copy_text(self.main_table.item(row, 6).text()))
-        our_uuid = self.main_table.item(row, 15).text()
         if retirement_option:
             if retirement_option.text() != "":
                 # option when retired assets are visible, but we click on a non-retired asset
@@ -723,11 +740,12 @@ class MainProgram(QMainWindow, Ui_MainWindow):
             )
         elif self.reports_export_export_date_radio.isChecked():
             # also cant be none, no null check required.. :)
+            # TODO this doesn't take into account the range!!
             export_replacementdate(
                 self,
                 csv_val,
                 select_directory, time_stamp,
-                self.reports_export_export_due_replacement_combo.currentText(),
+                self.reports_export_by_date_from.date().toPyDate(),
                 self.reports_export_include_overdue_checkbox.isChecked()
             )  # retired assets by year
         elif self.reports_export_export_changed_radio.isChecked():
@@ -858,7 +876,8 @@ class MainProgram(QMainWindow, Ui_MainWindow):
         "last_daily_backup": self.config["last_daily_backup"],
         "last_weekly_backup": self.config["last_weekly_backup"],
         "last_monthly_backup": self.config["last_monthly_backup"],
-        "bulk_presets": self.config["bulk_presets"]
+        "bulk_presets": self.config["bulk_presets"],
+        "flagged_assets": self.config["flagged_assets"]
         }
         write_to_config(new_config)
         # update new config!!
@@ -869,6 +888,8 @@ class MainProgram(QMainWindow, Ui_MainWindow):
     ):  # put all of the content in the table from the db, called on startup, and
         # when updated..
         self.main_table.setSortingEnabled(False)
+        self.main_table.clearContents() # remove stale items
+        self.main_table.setRowCount(0)
         if len(data) == 0:
             return  # is this sort of feral?
         self.main_table.setRowCount(len(data))
@@ -877,32 +898,60 @@ class MainProgram(QMainWindow, Ui_MainWindow):
             self.main_table.setColumnCount(
                 17
             )  # set the column count to the size of the first data piece
-            new_headers = self.default_columns.copy()
-            new_headers.append("Retirement Date")
-            self.main_table.setHorizontalHeaderLabels(new_headers)
+            self.main_table.setHorizontalHeaderLabels(self.default_columns + ["Retirement Date"])
         else:
-            self.main_table.setColumnCount(
-                16
-            )  # set the column count to the size of the first data piece
-        for row, rowdata in enumerate(data):
-            for col, value in enumerate(rowdata):
-                if value is None:
-                    value = "" # cleaner interface tbh
-                item = InvisManItem(str(value))
+            # len without retirement
+            self.main_table.setColumnCount(16)
+        # store the flagged assets here, and add them to the top later
+        flagged_assets = sorted((asset for asset in data if asset.uniqueid in self.config["flagged_assets"]), key=lambda asset: self.config["flagged_assets"][asset.uniqueid])
+        regular_assets = [asset for asset in data if asset.uniqueid not in self.config["flagged_assets"]]
+        for row, rowdata in enumerate(flagged_assets + regular_assets):
+            is_flagged = row < len(flagged_assets)
+            for col, cell in enumerate(rowdata):
                 if col == 11:
-                    if value == None: # now stored as null instead of empty string
-                        button = self.generate_notes_button(
-                            data[row].uniqueid, "Add Notes"
-                        )
+                    # this is a notes button...
+                    if cell is None:
+                        button = self.generate_notes_button(rowdata.uniqueid, "Add notes")
                         self.main_table.setCellWidget(row, col, button)
                     else:
-                        button = self.generate_notes_button(
-                            data[row].uniqueid, "View Notes"
-                        )
+                        button = self.generate_notes_button(rowdata.uniqueid, "View notes")
                         self.main_table.setCellWidget(row, col, button)
                 else:
+                    item = InvisManItem("" if cell is None else str(cell))
+                    if is_flagged:
+                        item.setBackground(QColor(255,0 ,0))
                     self.main_table.setItem(row, col, item)
-            # i like this comment because it reminds me that colored cells SUCK @#$#@$@!!!!!!
+                    
+                
+        # for col, value in enumerate(rowdata):
+        #     if value is None:
+        #         value = "" # cleaner interface tbh
+        #     item = InvisManItem(str(value))
+        #     if col == 11:
+        #         if value == None: # now stored as null instead of empty string
+        #             # button = self.generate_notes_button(
+        #             #     data[row].uniqueid, "Add Notes"
+        #             # )
+        #             button = self.generate_notes_button(rowdata.uniqueid, "Add Notes")
+        #             self.main_table.setCellWidget(row, col, button)
+        #         else:
+        #             button = self.generate_notes_button(
+        #                 data[row].uniqueid, "View Notes"
+        #             )
+        #             self.main_table.setCellWidget(row, col, button)
+        #     else:
+        #         self.main_table.setItem(row, col, item)
+        # # maybe i should've done more research and done the silly view / model approach ...
+        # for count, (rowdata, _date_added) in enumerate(flagged_assets):
+        #     self.main_table.insertRow(count) # insert x amount of rows at top
+        #     for col_num, cell in enumerate(rowdata): # yes, row data is stale, but it provide the correct length...
+        #         print("setting cell bkg and value:", count, col_num)
+        #         try:
+        #             self.main_table.setItem(count, col_num, InvisManItem(str(cell)))
+        #             self.main_table.item(count, col_num).setBackground(QColor(255, 0, 0))
+        #         except AttributeError:
+        #             print("attirbute error for:", count,col_num, "skipping...")
+        #             pass
         self.main_table.setSortingEnabled(True)            
             # if our row is retired, we'll make that known by changing the background color of the cell!            
         # ok the concept now is that if there is a retirement date, it is retired.
