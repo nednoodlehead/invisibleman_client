@@ -127,17 +127,18 @@ def fetch_obj_from_loc(conn, location):
     return ret_list
 
 
-def fetch_retired_assets(conn, year: str, include_overdue: bool):
+def fetch_retired_assets(conn, date_start, date_end, include_overdue: bool):
     ret_list = []
     cur = conn.cursor()
     if include_overdue:
+        # in the case where we want to see all due before the date_end. date_start is not needed
         cur.execute(
             """
             SELECT assettype, manufacturer, serial, model, cost, assignedto, name,
             assetlocation, assetcategory, deploymentdate, replacementdate, notes, CASE WHEN is_local = false THEN 'Clouded' WHEN is_local = true THEN 'Local' END, loandate, returndate
             FROM main
             WHERE replacementdate <= %s AND status = false;
-            """, (year,)
+            """, (date_end,)
         )
     else:
 
@@ -146,7 +147,7 @@ def fetch_retired_assets(conn, year: str, include_overdue: bool):
         SELECT assettype, manufacturer, serial, model, cost, assignedto, name,
         assetlocation, assetcategory, deploymentdate, replacementdate, notes, CASE WHEN is_local = false THEN 'Clouded' WHEN is_local = true THEN 'Local' END, loandate, returndate
         FROM main where replacementdate between %s and %s and status = false;
-            """, (date.today(), year)
+            """, (date_start, date_end)
         )
     for item in cur.fetchall():
         ret_list.append(item)
