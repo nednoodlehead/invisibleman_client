@@ -9,7 +9,6 @@ from openpyxl.worksheet.table import TABLESTYLES, Table, TableStyleInfo
 from openpyxl.styles import Color, PatternFill
 from openpyxl.formatting.rule import CellIsRule
 import csv
-import sqlite3
 import datetime
 
 from openpyxl.worksheet.worksheet import Worksheet
@@ -23,7 +22,7 @@ from db.fetch import (
     fetch_retired_assets,
     fetch_changed_assets,
     fetch_from_date_range,
-    fetch_all_normal,
+    fetch_all,
     fetch_by_loaned_date,
     fetch_all_loaned
 )
@@ -93,13 +92,11 @@ def export_loc(self, csv: bool, dir, timestamp, place: str):
     open_explorer_at_file(self, file)
 
 
-def export_replacementdate(self, csv: bool, dir: str, time_stamp, time_period: str, include_overdue):
+def export_replacementdate(self, csv: bool, dir: str, date_start, date_end, include_overdue):
     # time period is our 3, 6, 9, 12, 24 month period
     csv_or_xlsx_str = ".csv" if csv is True else ".xlsx"
-    file = f"{dir}by_replacement_date{time_stamp}{csv_or_xlsx_str}"
-    num = int(time_period.split(" ")[0])  # the number part of the '3 Months' or '12 Months'
-    time_period = datetime.date.today() + dateutil.relativedelta.relativedelta(months=num)
-    data = fetch_retired_assets(self.connection, time_period, include_overdue)
+    file = f"{dir}by_replacement_date{str(date_end)}{csv_or_xlsx_str}"
+    data = fetch_retired_assets(self.connection, date_start, date_end, include_overdue)
     if csv:
         write_iter_into_csv(export_columns, data, file)
     else:  # excel export :D
@@ -455,7 +452,11 @@ def write_comparison_to_excel(self, export_dir, invis_only, intune_only, discrep
     table_4 = Table(displayName="final", ref=f'{fouth_table_begin}:B{count + second_count + third_count + final_count + 13}')
     table_4.tableStyleInfo = sty
     ws.add_table(table_4)
-    workb.save(full_file_path)
+    try:
+        workb.save(full_file_path)
+    except PermissionError:
+    # complain here...
+        self.display_message("Error!", f"permission writing to file path: {full_file_path}\nConsider changing your report folder to something else")
     open_explorer_at_file(self, full_file_path)
     
 
