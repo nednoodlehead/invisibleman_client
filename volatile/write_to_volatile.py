@@ -3,13 +3,14 @@
 # e.g. {"HARDWARE": 4}
 import json
 
-
+# remember, when updating this, update ui_functions\write_config's "to_write" var
 authoriative_json = {
     "checkboxes": None,
     "dark_mode": True,
     "backup_path": "C:/",
     "default_report_path": "C:/",
     "auto_open_report_on_create": True,
+    "show_flagged_assets_outside_of_query": False,
     "top_graph_type": "Line",
     "top_graph_data": "Manufacturer",
     "invisman_ip": "192.168.1.1",
@@ -18,7 +19,9 @@ authoriative_json = {
     "last_daily_backup": ["2001-01-01", "2001-01-02", "2001-01-03"],
     "last_weekly_backup": "2001-01-01",
     "last_monthly_backup": "2001-01-01",
-    "bulk_presets": []
+    "bulk_presets": [],
+    "flagged_assets": {} # {"serial": <serial num>, "date": <date_added>}. so we can sort by date, keep oldest at top...?
+    # maybe in future, option for oldest at top or bottom???
 }
 
 default_json = {
@@ -43,6 +46,7 @@ default_json = {
     "backup_path": "c:/",
     "default_report_path": "C:/",
     "auto_open_report_on_create": True,
+    "show_flagged_assets_outside_of_query": False,
     "top_graph_type": "Line",
     "top_graph_data": "Manufacturer",
     "invisman_ip": "192.168.1.1",
@@ -51,7 +55,8 @@ default_json = {
     "last_daily_backup": ["2001-01-01", "2001-01-02", "2001-01-03"],
     "last_weekly_backup": "2001-01-01",
     "last_monthly_backup": "2001-01-01",
-    "bulk_presets": []
+    "bulk_presets": [],
+    "flagged_assets": {}
 }
 
 
