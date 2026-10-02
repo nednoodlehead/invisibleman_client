@@ -45,6 +45,27 @@ class InventoryObject:
         self.uniqueid = uniqueid  # uuid-4 for the device
         self.loandate = loandate
         self.returndate = returndate
+
+    def validate(self) -> str | None: # string is error, none is okay (please rust Result<> save me)
+        """
+            called in the bulk_insert_window after we construct a bunch of these
+            we just want to ensure we raise an error here (and non-panicking) and inform the user of what is wrong
+            first, we check that all string-based fields either are strings, or can be casted to string
+            we'll also try to convert the datetime (only deploymentdate is needed) to a datetime obj
+            try to convert booleans (status, is_local) to bool
+        """
+        for stringable in (self.assettype, self.manufacturer, self.serial, self.model, self.assignedto, self.name, self.assetlocation, self.assetcategory, self.notes):
+            if not isinstance(stringable, str):
+                try:
+                    stringable = str(stringable)
+                except ValueError:
+                    return f"Failure converting value: '{stringable}' to string"
+        if self.deploymentdate is None and not isinstance(self.deploymentdate, datetime.date):
+            try:
+                datetime.date.fromisoformat(self.deploymentdate)
+            except ValueError:
+                return "Failure converting date: '{self.deploymentdate}' to datetime object. Is this date in iso 8601 format?"
+        
         
     @staticmethod
     def init_empty():
