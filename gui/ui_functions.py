@@ -744,7 +744,8 @@ class MainProgram(QMainWindow, Ui_MainWindow):
             export_replacementdate(
                 self,
                 csv_val,
-                select_directory, time_stamp,
+                select_directory,
+                self.reports_export_by_date_until.date().toPyDate(),
                 self.reports_export_by_date_from.date().toPyDate(),
                 self.reports_export_include_overdue_checkbox.isChecked()
             )  # retired assets by year

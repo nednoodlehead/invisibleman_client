@@ -132,6 +132,7 @@ def fetch_retired_assets(conn, date_start, date_end, include_overdue: bool):
     cur = conn.cursor()
     if include_overdue:
         # in the case where we want to see all due before the date_end. date_start is not needed
+        print("including overdue: , date_end", date_end)
         cur.execute(
             """
             SELECT assettype, manufacturer, serial, model, cost, assignedto, name,
