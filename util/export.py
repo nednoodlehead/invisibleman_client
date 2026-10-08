@@ -96,6 +96,7 @@ def export_replacementdate(self, csv: bool, dir: str, date_start, date_end, incl
     # time period is our 3, 6, 9, 12, 24 month period
     csv_or_xlsx_str = ".csv" if csv is True else ".xlsx"
     file = f"{dir}by_replacement_date{str(date_end)}{csv_or_xlsx_str}"
+    print("date trying to check:", date_start, date_end)
     data = fetch_retired_assets(self.connection, date_start, date_end, include_overdue)
     if csv:
         write_iter_into_csv(export_columns, data, file)
@@ -271,7 +272,8 @@ def export_date_range(self, csv: bool, dir, time_stamp, start_date, end_date):
 def export_all(self, csv: bool, dir, time_stamp):
     csv_or_xlsx_str = ".csv" if csv is True else ".xlsx"
     data = fetch_all_for_backup(self.connection)
-    columns = export_columns[:-2] + ["Retirement Date", "Notes", "Local or Clouded", "uniqueid"]
+    print("example of data line:", data[0])
+    columns = export_columns[:-4] + ["Retirement Date", "Notes", "Local or Clouded", "loandate", "returndate", "uniqueid"]
     file = f'{dir}ALL-ASSETS_{time_stamp}{csv_or_xlsx_str}'
     if csv:
         write_iter_into_csv(columns, data, file)
