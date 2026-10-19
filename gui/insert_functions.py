@@ -1,6 +1,8 @@
 from PyQt5.QtCore import QDate
 from PyQt5.QtWidgets import QDateEdit
 import json
+import logging
+log = logging.getLogger(__name__)
 
 
 # so with the new architecture, we should probably keep a local verion of the asset cache so we arent making requests all the damn time
@@ -9,7 +11,6 @@ import json
 
 # this force json sync will be called everytime the client begins a connection on startup
 def force_json_sync(self, conn):
-    print("FORCING SYNC!!")
     cur = conn.cursor()
     cur.execute("SELECT * from config")
     building_json = {"Category": {}, "Type":[], "Location": [], "Manufacturer": []}
@@ -26,6 +27,7 @@ def force_json_sync(self, conn):
             building_json["Manufacturer"].append(line[1])
         else:
             raise ValueError(f"How did we get here? json is misconfigured somewhere, this is expecting either 'category', 'type' or 'location' but we got: {line[0]}")
+    log.info("Syncing json from server:", building_json)
     with open("./volatile/assetcategory.json", "w") as w:
         json_obj = json.dumps(building_json, indent=4)
         w.write(json_obj)
@@ -49,15 +51,8 @@ def update_replacement_date(self):
 
 # might be quicker to also have a function to open the file once and return all the json, 1rw instead of 3..
 def refresh_asset_categories(self, conn) -> list[str]:
-    # asset_categories = []
-    # with open("./volatile/assetcategory.json") as f:
-    #     raw_json = json.load(f)["Category"]
-    #     for key, val in raw_json.items():
-    #         asset_categories.append(key)
-    # return asset_categories
     cur = conn.cursor()
     cur.execute("select * from config where type = 'Category';")
-    print(f"returning categories: {cur.fetchall()}")
     return [x[1] for x in cur.fetchall()]
 
 

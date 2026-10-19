@@ -14,6 +14,8 @@
 import time
 from PyQt5.QtCore import QThread, pyqtSignal
 import psycopg2
+import logging
+log = logging.getLogger(__name__)
 
 class PostgresListen(QThread):
     # okay, so pyqtSignals HAVE to be defined here
@@ -41,7 +43,7 @@ class PostgresListen(QThread):
                     self.notifier.emit("yadda yadaa")
                     # if we aren't waiting, we can refresh the table
                     self.countdown = 5 # user config soon!
-                print(self.connection.notifies.pop())
+                log.info(self.connection.notifies.pop())
             # it will indeed busy wait...
             time.sleep(1)
             if self.countdown != 0:

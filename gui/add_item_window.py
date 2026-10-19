@@ -122,7 +122,6 @@ class GenericAddJsonWindow(QWidget):
             add_to_asset_list(self.parent_window.connection, data, new_int)
             # force the sync so it works correctly
             # it really only covers an edge case where someone adds a new 
-            print("FORCIGN!!!!!")
             self.parent_window.force_json_sync()
         else:
             add_to_type_or_location(self.parent_window.connection, data, self.target)
@@ -144,13 +143,11 @@ class GenericAddJsonWindow(QWidget):
         else:
             if self.target == "Type":
                 data = refresh_asset_types(self, self.parent_window.connection)
-                print("Messing with the 'Type'")
             elif self.target == "Manufacturer":
                 data = refresh_manufacturer(self, self.parent_window.connection)
             else:
                 data = refresh_asset_location(self, self.parent_window.connection)
             for item in data:
-                print(f"adding..{item}")
                 self.json_value_layout.addWidget(QLineEdit(item))
                 button = self.make_x_button()
                 self.json_button_layout.addWidget(button)

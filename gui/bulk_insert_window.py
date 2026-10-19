@@ -12,6 +12,8 @@ from db.insert import bulk_insert
 import openpyxl
 import json
 from dateutil.relativedelta import relativedelta
+import logging
+log = logging.getLogger(__name__)
 
 class BulkWindow(QWidget):
     def __init__(self, parent_window):
@@ -458,7 +460,6 @@ class BulkWindow(QWidget):
             with open(file, "r", encoding="utf-8-sig") as f:
                 reader = csv.reader(f)
                 for row in reader:
-                    print("ROW!", row)
                     for position, name in enumerate(row):
                         if name == value:
                             return position
@@ -489,7 +490,7 @@ class BulkWindow(QWidget):
         _local = True if self.bulk_column_number_local.text() == "" else False
         _retired = True if self.bulk_column_number_retired.text() == "" else False
         _notes = True if self.bulk_column_number_notes.text() == "" else False
-        print("status of _notes {should be true}", _notes)
+        log.debug("status of _notes {should be true}", _notes)
         # so if the name the user tried is valid, we want to add it into the list here (as well as the config below...)
         # there is an argument for standardization here. will do one day with the partial rewrite. should be standardized with the other naming conventions in config
         new_profile = {
@@ -512,15 +513,15 @@ class BulkWindow(QWidget):
             "notes": (_notes, self.bulk_column_prefilled_notes.text() if _notes else self.bulk_column_number_notes.text()),
         }
         if profile_name in existing_names: # we're going to overwrite an existing name
-            print("profile info", profile_name, type(profile_name))
+            log.debug("profile info", profile_name, type(profile_name))
             # self.parent_window.config["bulk_presets"].pop(profile_name)
             for i, data in enumerate(self.parent_window.config["bulk_presets"]):
-                print("i and data", i, data)
+                log.debug("i and data", i, data)
                 if data["profile_name"] == profile_name:
                     # remove the old profile and add he new one
-                    print("removing old data config")
+                    log.debug("removing old data config")
                     self.parent_window.config["bulk_presets"].pop(i)
-                    print("adding", data)
+                    log.debug("adding", data)
                     self.parent_window.config["bulk_presets"].append(new_profile)
                     break
         else:
@@ -531,8 +532,8 @@ class BulkWindow(QWidget):
         # reset the combobox with the new items
         self.bulk_preset_combobox.clear()
         self.bulk_preset_combobox.addItem("")
-        print("this!", self.parent_window.config["bulk_presets"])
-        print(f"the names of the profiles: {existing_names}")
+        log.debug("this!", self.parent_window.config["bulk_presets"])
+        log.debug(f"the names of the profiles: {existing_names}")
         self.bulk_preset_combobox.addItems(existing_names)
         self.bulk_preset_combobox.setCurrentText(profile_name)
         # just  alittle bit of user feedback smh
@@ -544,7 +545,7 @@ class BulkWindow(QWidget):
         if not obj:
             # pretty much if it returned Err() lmao. just terminate
             return
-        print("obj??!?!", obj)
+        log.debug("obj??!?!", obj)
         file_path = self.bulk_file_path_text.text()
         if file_path.endswith(".xlsx"): # redundant as hell smh
             # we'll read the entire file and iterate over each row
@@ -604,10 +605,10 @@ class BulkWindow(QWidget):
                     inventory_obj.deploymentdate = obj.deployment[1]
                 if obj.is_local[0] is False:
                     # remember: false means we take from the file (row=from file)
-                    print("wtf is local wh is it this", obj.is_local)
+                    log.debug("wtf is local wh is it this", obj.is_local)
                     inventory_obj.is_local = row[obj.is_local[1]]
                 else:
-                    print("wtf is local", obj.is_local)
+                    log.debug("wtf is local", obj.is_local)
                     inventory_obj.is_local = obj.is_local[1]
                 if obj.is_retired[0] is False:
                     inventory_obj.status = row[obj.is_retired[1]]
@@ -623,7 +624,7 @@ class BulkWindow(QWidget):
                 inventory_obj.loandate = None
                 inventory_obj.returndate = None
                 inventory_obj_list.append(inventory_obj)
-            print("len of rows:", len(inventory_obj_list))
+            log.debug("len of rows:", len(inventory_obj_list))
             bulk_insert(self.parent_window.connection, inventory_obj_list)
         else: # we check in the `build` function to make sure this makes sense.
             self.parent_window.display_message("Error!", "Csv import not implemented yet")

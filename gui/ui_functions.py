@@ -52,8 +52,9 @@ from keyring import get_credential
 from gui.overrides import InvisManItem
 import re
 import pyperclip # for copying text to the clipboard (right click on row -> copy S/N)
-# DEFAULT_DATE = datetime.strptime("2000-01-01", "%Y-%m-%d")
-
+import logging
+logging.basicConfig(filename="invisman.log", format="%(asctime)s %(levelname)s: %(message)s", filemode="w")
+log = logging.getLogger("ui_functions")
 class MainProgram(QMainWindow, Ui_MainWindow):
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -67,7 +68,7 @@ class MainProgram(QMainWindow, Ui_MainWindow):
         try:
             self.connection = self.create_db_connection(self.config["invisman_ip"])
         except ValueError as e:
-            print("Missing values, likely a config problem: ", e)
+            log.warning("Missing values, likely a config problem: ", e)
             self.connection = None
         # patch_dates(self.connection, self.fetch_categories_and_years()) # was a o
         self.active_notes_window = None
@@ -361,7 +362,7 @@ class MainProgram(QMainWindow, Ui_MainWindow):
 
     def add_asset_to_flagged(self, uniqueid):
         # why not hold it in config here?
-        print(f"adding {uniqueid} to flagged assets")
+        log.debug(f"adding {uniqueid} to flagged assets")
         self.config["flagged_assets"][uniqueid] = str(datetime.today())
         self.refresh_table()
 
@@ -489,7 +490,7 @@ class MainProgram(QMainWindow, Ui_MainWindow):
             try:
                 self.settings_ssh_file_text.setText(path[0])
             except TypeError: # when the user exits out of the menu...
-                print("type error lol", path) 
+                log.debug("type error lol", path) 
                 pass
 
     def refresh_asset_value(
@@ -553,7 +554,7 @@ class MainProgram(QMainWindow, Ui_MainWindow):
                     r,g,b = min(25 + red_val, 255), max(25 - red_val, 0), max(25 - red_val, 0)
                 else: # light mode
                     red_val = len(dates) * 3
-                    print("handling light mode??", red_val)
+                    log.debug("handling light mode??", red_val)
                     r,g,b = 255, 255 - red_val, 255 - red_val
                 self.change_button_color(button, r, g, b)
                     
@@ -946,12 +947,12 @@ class MainProgram(QMainWindow, Ui_MainWindow):
         # for count, (rowdata, _date_added) in enumerate(flagged_assets):
         #     self.main_table.insertRow(count) # insert x amount of rows at top
         #     for col_num, cell in enumerate(rowdata): # yes, row data is stale, but it provide the correct length...
-        #         print("setting cell bkg and value:", count, col_num)
+        #         log.debug("setting cell bkg and value:", count, col_num)
         #         try:
         #             self.main_table.setItem(count, col_num, InvisManItem(str(cell)))
         #             self.main_table.item(count, col_num).setBackground(QColor(255, 0, 0))
         #         except AttributeError:
-        #             print("attirbute error for:", count,col_num, "skipping...")
+        #             log.debug("attirbute error for:", count,col_num, "skipping...")
         #             pass
         self.main_table.setSortingEnabled(True)            
             # if our row is retired, we'll make that known by changing the background color of the cell!            
@@ -959,11 +960,11 @@ class MainProgram(QMainWindow, Ui_MainWindow):
         # this stupid color *stuff* is horrible. impossible to set it correctly. keeps bugging
         # for row, rowdata in enumerate(data):
         #     item = QTableWidgetItem(str(row))
-        #     print(f'statu: {rowdata.status}')
+        #     log.debug(f'statu: {rowdata.status}')
         #     if rowdata.status == 1:
         #         item.setForeground(QColor(200, 0, 0))
         #     self.main_table.setVerticalHeaderItem(row, item)
-        # print("\n")
+        # log.debug("\n")
     def generate_notes_button(
         self, uuid: str, display: str
     ):  # uuid so we can update to the right column
@@ -1243,7 +1244,7 @@ class MainProgram(QMainWindow, Ui_MainWindow):
             retire_from_uuid(self.connection, uuid)
             self.refresh_table()
         except AttributeError as e:
-            print("fail!!", e)
+            log.debug("fail!!", e)
             # this is the case where the user.. misses? a row
             pass
 
@@ -1261,7 +1262,7 @@ class MainProgram(QMainWindow, Ui_MainWindow):
             self.send_update_data_to_insert(self.main_table.itemAt(position).row())
         except AttributeError as e:
             # this is the case where the user.. misses? a row
-            print("HEY!?!", e)
+            log.debug("HEY!?!", e)
             pass
 
     def serial_input_typed(self):
@@ -1335,7 +1336,7 @@ class MainProgram(QMainWindow, Ui_MainWindow):
             server.start()
             return connect(dbname="invisman", user=invisman_cred.username, password=invisman_cred.password, host="127.0.0.1", port=server.local_bind_port)
         except (AttributeError, PermissionError, BaseSSHTunnelForwarderError) as e: # when the settings are not valid..
-            print("The error is:", e)
+            log.debug("The error is:", e)
             return None
         # ok so user and pw need to both be pulled, not just pw
         # these will live inside of windows credentials manager "invisman". has both username and password
@@ -1403,7 +1404,7 @@ class MainProgram(QMainWindow, Ui_MainWindow):
         filedia.setFileMode(QFileDialog.FileMode.AnyFile)
         path = filedia.getOpenFileUrl(self)
         if path is not None and path != "":
-            print(path[0].fileName())
+            log.debug(path[0].fileName())
             self.reports_utilities_intune_file_path.setText(path[0].toLocalFile())
             
     def intune_import_filedialog(self):
@@ -1411,7 +1412,7 @@ class MainProgram(QMainWindow, Ui_MainWindow):
         filedia.setFileMode(QFileDialog.FileMode.AnyFile)
         path = filedia.getOpenFileUrl(self)
         if path is not None and path != "":
-            print(path[0].fileName())
+            log.debug(path[0].fileName())
             self.reports_utilities_import_intune_text.setText(path[0].toLocalFile())
 
     def refresh_table(self):

@@ -19,7 +19,6 @@ class ExtraWindow(QWidget):
         self.uuid = uuid
         self.conn = conn
         self.refresh_func = refresh_func
-        print(f'extrawin: {type(uuid), uuid}')
         self.setObjectName("Notes")
         self.config = read_from_config()
         if self.config["dark_mode"] is True:

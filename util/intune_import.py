@@ -12,6 +12,8 @@ from db.fetch import fetch_all_serial
 from volatile.write_to_volatile import read_from_config
 from dateutil.relativedelta import relativedelta
 from db.insert import new_entry
+import logging
+log = logging.getLogger(__name__)
 
 def import_intune(nst, intune_file, dir, time_stamp, csv: bool):
     # nst is the `self` of the program
@@ -70,7 +72,7 @@ def import_intune(nst, intune_file, dir, time_stamp, csv: bool):
             existing_entries.append([*obj])
         else:
             # insert into db
-            print("GONNA INSERT", obj.name)
+            log.debug(f"Importing obj: {obj}")
             new_entry(nst.connection, obj)
     export_extra_intune_data(nst, csv, dir, time_stamp, existing_entries)    
             
