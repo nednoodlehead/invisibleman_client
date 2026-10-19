@@ -2,6 +2,8 @@
 # format is: <Category>: <years until replacement>
 # e.g. {"HARDWARE": 4}
 import json
+import logging
+log = logging.getLogger(__name__)
 
 # remember, when updating this, update ui_functions\write_config's "to_write" var
 authoriative_json = {
@@ -65,7 +67,7 @@ def add_to_asset_list(conn, name: str, years: int):
     # also, this adding to list here WILL NOT check for duplicates, it is up to the inserter to not be a moron
     cur = conn.cursor()
     fixed_str = f'{name}@{years}'
-    print("Adding to asset list on server!")
+    log.debug("Adding asset type -> years into server config", fixed_str)
     cur.execute("insert into config values (Category, %s)", (fixed_str,))
     conn.commit()
     # we will also call this to refresh our config from the server! for the funny edge cases wherewe add a value, then try to use it
@@ -74,7 +76,7 @@ def add_to_asset_list(conn, name: str, years: int):
 
 def add_to_type_or_location(conn, new: str, type_or_loc: str):
     cur = conn.cursor()
-    print("adding type or location")
+    log.debug("adding to config: type / location", type_or_loc, new)
     # type or loc needs to have a capital letter at the beginning...
     cur.execute("insert into config values (%s, %s)", (type_or_loc, new))
     conn.commit()
@@ -90,7 +92,7 @@ def read_from_config() -> dict:
             return default_json
     for key, val in authoriative_json.items():
         if key not in raw.keys():
-            print(f"missing {key}, inserting...")
+            log.info("missing key detected, will insert it.", key)
             raw[key] = val
     return raw
 

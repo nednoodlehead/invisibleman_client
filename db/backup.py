@@ -10,8 +10,9 @@ from datetime import datetime, timedelta
 from dateutil import relativedelta
 from time import sleep
 from util.export import write_iter_into_csv
-
 from PyQt5.QtCore import QThread, pyqtSignal
+import logging
+log = logging.getLogger(__name__)
 
 # all of this is required so we can send info back to the main thread depending on if a backup was taken, and to update the "last_x_backup" to the current date so it is accurate
 class BackupThread(QThread):
@@ -64,7 +65,7 @@ def backup_invisman(dir, conn, daily_backup, weekly_backup, monthly_backup):
                 make_and_write_backup(f"{dir}./invisman-daily-{time_stamp}.csv", conn)
                 when_backedup = str(oldest)
     except PermissionError:
-        print(f"ERROR WRITING TO DIRECTORY (NO PERMS): {dir} ")
+        log.error(f"ERROR WRITING TO DIRECTORY (NO PERMS): {dir} ")
     return when_backedup
     
 
@@ -75,14 +76,15 @@ def make_and_write_backup(file_name, conn):
     columns = [x[0] for x in cur.fetchall()]
     cur.execute("select * from main")
     data = cur.fetchall()
+    log.info("Writing backup as csv at:", file_name)
     write_iter_into_csv(columns, data, file_name)
     
 def delete_oldest_daily(dir, death_date):
-    print("lowest?", death_date)
+    log.debug("Attempting to remove oldest daily backup:")
     # finds the files that matches "invisman-daily" and will choose the oldest, then remove it.
     target = f'invisman-daily-{death_date}'
     for file in Path(dir).iterdir():
-        print(file.name[:25] == target, file.name[:25], target)
+        log.debug(f"Searching backups, does the file equal target? {file.name[:25] == target}, filename: {file.name[:25] == target}. target: {target}")
         if file.name[:25] == target:
-            print("removing!")
+            log.debug("Removing oldest backup:", file)
             remove(file)
