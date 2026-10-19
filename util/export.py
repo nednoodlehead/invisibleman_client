@@ -27,7 +27,8 @@ from db.fetch import (
     fetch_all_loaned
 )
 import datetime
-import dateutil.relativedelta
+import logging
+log = logging.getLogger(__name__)
 # self is passed in so we can update the self.reports_export_status_content label
 # in rust i would just pass the result<> up the stream, but that design pattern doesnt really fit
 # too well in python. also passed in to see self.main_table
@@ -115,19 +116,19 @@ def write_iter_into_csv(columns, iterable, filename: str):
 def write_iter_into_excel(columns, iterable, filename: str):
     wb = openpyxl.Workbook()
     letter_list = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q"]
-    print(f'len of columns:{len(columns), columns}')
+    log.debug(f'len of columns:{len(columns), columns}')
     # not entire sure why -1 is needed ngl...
     row_length_to_letter = letter_list[len(columns) -1]
     active_ws = wb.active
     active_ws.append(columns)
     for row in iterable:
-        print(f'exporting: {row}')
+        log.debug(f"we're exporting row: {row}")
         # so the count must begin at 1, but if the 
         active_ws.append(row)
     for col in letter_list:
         active_ws.column_dimensions[col].width = 20
     # we add +1 because indexes start at 0 in py, but start at one in excel..
-    print(f'we go as far as the letter: {row_length_to_letter}')
+    log.debug(f'exporting until letter: {row_length_to_letter}')
     sty = TableStyleInfo(name="TableStyleDark1", showRowStripes=True)
     table = Table(displayName="exported", ref=f'A1:{row_length_to_letter}{len(iterable) +1}')
     table.tableStyleInfo = sty
@@ -344,6 +345,8 @@ def compare_intune_and_invisman(self):
             if invent.serial == intune.serial:
                 both.append(invent.serial)
                 if invent.name != intune.name:
+                    # sometimes have discrepancies with this...
+                    log.debug(f"Export, not matching. Intune name: {intune.name} . invisman name: {invent.name}")
                     discrepancy.append((invent, intune))
     for sn in invisman_db:
         if sn.serial not in both:
@@ -360,14 +363,8 @@ def compare_intune_and_invisman(self):
         else:
             seen.append(sn.serial)
     
-    print(f'SEEN IS: {seen}')
     export_file = self.export_file_path_choice.text()
     write_comparison_to_excel(self, export_file, in_invis_not_intune, in_intune_not_invis, discrepancy, duplicate_intune_values)
-    print(in_invis_not_intune, "\n", "\n")
-    print(in_intune_not_invis, "\n")
-    for (inv, intu) in discrepancy:
-        print(f'inv: {inv} | intune: {intu} ')
-    print(len(both))
 
 def write_comparison_to_excel(self, export_dir, invis_only, intune_only, discrepancy, dup_intune):
     # honestly, writing this into csv seems sort of trivial and not very useful

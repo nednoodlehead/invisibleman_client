@@ -127,7 +127,6 @@ def decrease_extra_by_one(conn, uuid):
 
     
 def increase_extra_by_one(conn, uuid):
-    print(f'target uuid: {uuid}')
     cur = conn.cursor()
     cur.execute("update extras set count = count +1 where uniqueid = %s;", (uuid,))
     conn.commit()
