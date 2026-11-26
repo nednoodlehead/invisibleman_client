@@ -818,7 +818,11 @@ class MainProgram(QMainWindow, Ui_MainWindow):
             # same as self.hide_or_show_insert_conditional()
             # but we skip an if statement!
             self.insert_conditional_status_frame.setFixedWidth(210)
-            self.insert_conditional_retirement_date_fmt.setDate(inventory_obj.retirementdate)
+            try:
+                self.insert_conditional_retirement_date_fmt.setDate(inventory_obj.retirementdate)
+            except TypeError:
+                pass
+            
         else:
             # not retired
             self.insert_status_bool.setCurrentIndex(0)
